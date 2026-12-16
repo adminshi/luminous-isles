@@ -19,11 +19,12 @@ $('preset').onclick=()=>{h=h>=17&&h<19?22:h>=19?7:h<10?12:17.7;$('hour').value=h
 const keys=new Set();
 window.onkeydown=e=>{
  if(e.repeat)return;
+ if(e.code==='KeyP'){togglePhoto();return}
  keys.add(e.code);
- if(e.code==='KeyR')home();
+ if(e.code==='KeyR'){home();$('point').selectedIndex=1}
  if(e.code==='KeyH')$('hide').click();
  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
- if(e.code==='Space'){e.preventDefault();paused=!paused}
+ if(e.code==='Space'){e.preventDefault();paused=!paused;$('freeze').checked=paused}
 };
 window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>keys.clear();
 canvas.onpointerdown=e=>{fly(false);drag=true;canvas.setPointerCapture(e.pointerId)};

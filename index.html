@@ -14,9 +14,32 @@ label{display:flex;align-items:center;justify-content:space-between;margin:12px 
 input{accent-color:#ffc276;max-width:60%}select{padding:5px;background:#173447}
 p{font-size:12px;color:#d2e0e4;line-height:1.9;margin:12px 0 0}#show{right:10px;bottom:10px;opacity:.25}#show:hover{opacity:1}
 @media(max-width:650px){footer button{font-size:12px;padding:8px 5px}h1{font-size:24px}aside{top:17%;max-height:68vh}}
+
+#photo{overflow:auto;max-height:75vh;width:264px;top:3%;right:2%}
+#photo b{font:18px SimSun;letter-spacing:3px}
+#photo label{margin:9px 0}
+#photo button{padding:7px 10px}
+#photo select{max-width:68%}
+#photo .take{background:#ffdc9d;color:#16222d;float:right}
+#photo [type=range]{width:112px}
+#guides{position:fixed;inset:0;pointer-events:none;z-index:1;background:linear-gradient(90deg,transparent 33.25%,#fff7 33.33%,transparent 33.41%,transparent 66.58%,#fff7 66.66%,transparent 66.74%),linear-gradient(transparent 33.25%,#fff7 33.33%,transparent 33.41%,transparent 66.58%,#fff7 66.66%,transparent 66.74%)}
+body{background:black}canvas{position:absolute;inset:0;margin:auto}
+#hud{position:relative;z-index:2}#show{z-index:3}
 </style>
 <body>
-<div id="hud"><header><h1>浮光之境</h1><small>暮色海湾 · Luminous Isles</small></header>
+<div id="guides" hidden></div><div id="hud">
+<aside hidden id="photo"><b>电影摄影</b>
+<label>风格<select id="look"><option>暮色鎏金<option>盛夏晴空<option>梦幻黄昏<option>月光海湾<option>暴风前夕</select></label>
+<label>机位<select id="point"><option>当前视角<option>海湾全景<option>临瀑听潮<option>溪流源头<option>灯塔与群山<option>海上仰望</select></label>
+<label>画幅<select id="ratio"><option value="1.7777778">16:9 宽屏<option value="2.39">2.39:1 银幕<option value="1.5">3:2 横幅<option value="1">1:1 方形</select></label>
+<label>视场角<input type="range" id="lensFov" min="24" max="90" value="54"><output id="fovVal"></output></label>
+<label>对焦距离<input type="range" id="focus" min="1" max="100" value="26"><output id="focusVal"></output></label>
+<label>景深强度<input type="range" id="blur" min="0" max="5" value=".6" step=".1"></label>
+<label>三分构图线<input type="checkbox" id="grid"></label>
+<label>定格动画<input type="checkbox" id="freeze" checked></label>
+<label>导出宽度<select id="pixels"><option>1920<option>2560<option>3840</select></label>
+<button id="back">退出</button><button class="take" id="save">保存 PNG</button>
+<p>拖动转向 · 滚轮移动 · H 隐藏界面<br>P 切换摄影模式 · 空格定格</p></aside><header><h1>浮光之境</h1><small>暮色海湾 · Luminous Isles</small></header>
 <aside hidden id="panel"><b>环境与渲染</b>　<span id="fps"></span>
 <label>时间 <output id="time"></output><input id="hour" type="range" min="0" max="23.99" step=".01" value="17.7"></label>
 <label>昼夜循环<input id="cycle" type="checkbox"></label>
@@ -32,7 +55,7 @@ p{font-size:12px;color:#d2e0e4;line-height:1.9;margin:12px 0 0}#show{right:10px;
 <label>观察模式<select id="mode"><option>完整渲染<option>线框<option>法向量<option>深度<option>无光照<option>高度</select></label>
 <p>拖动转向 · 滚轮推进 · WASD 移动<br>Q / E 升降 · Shift 加速 · 空格暂停<br>R 复位 · F 全屏 · H 隐藏界面</p>
 </aside>
-<footer><button id="tour">▷ 巡航</button><button id="home">复位</button><button id="preset">17:42</button><button id="settings">环境</button><button id="shot">截图</button><button id="hide">隐藏</button></footer></div>
+<footer><button id="tour">▷ 巡航</button><button id="home">复位</button><button id="preset">17:42</button><button id="settings">环境</button><button id="cinema">摄影</button><button id="shot">截图</button><button id="hide">隐藏</button></footer></div>
 <button hidden id="show">显示</button>
-<script src="vendor/three.min.js"></script><script src="world.js"></script><script src="light.js"></script><script src="render.js"></script><script src="app.js"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="world.js"></script><script src="light.js"></script><script src="render.js"></script><script src="app.js"></script><script src="photo.js"></script></body></html>
 

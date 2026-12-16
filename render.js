@@ -5,7 +5,8 @@ const opts={type:hdr?T.HalfFloatType:T.UnsignedByteType};
 const land=new T.WebGLRenderTarget(1,1,{...opts,depthTexture:new T.DepthTexture(1,1)});
 const color=new T.WebGLRenderTarget(1,1,{...opts,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
 const post=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
-const uniforms={...U,landMap:{value:land.texture},depthMap:{value:land.depthTexture},imageMap:{value:color.texture},
+const lens=new T.Vector4(25,0,0,0);
+const uniforms={lens:{value:lens},...U,landMap:{value:land.texture},depthMap:{value:land.depthTexture},imageMap:{value:color.texture},
  inv:{value:new T.Matrix4()},eye:{value:cam.position},px:{value:new T.Vector2()},grade:{value:new T.Vector4()}};
 function pass(code){
  return new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
@@ -13,7 +14,7 @@ function pass(code){
  fragmentShader:common+`
  varying vec2 st;
  uniform vec2 px;
- uniform vec4 grade;
+ uniform vec4 grade,lens;
  uniform vec3 eye;
  uniform mat4 inv;
  uniform sampler2D landMap,depthMap,imageMap;
@@ -56,7 +57,7 @@ void main(){
   w+=vec3(1.,.55,.095)*(16.*exp(-spec*32.)+.2*exp(-spec*8.))*day()*(1.-storm);
   float foam=1.-smoothstep(.015,.17,abs(gap-.2+f*.6-.15*sin(t+f*19.)));
   foam+=1.-smoothstep(.02,.12,abs(gap-.85+f*.73));
-  float splash=length((p-vec2(9.94,7.))*vec2(.65,1.));
+  float splash=length((p-vec2(9.38,7.68))*vec2(.65,1.));
   foam+=1.-smoothstep(.18,1.74,splash+f*.76);
   w=mix(w,vec3(.78,1.24,1.3)*(.13+.87*day()),clamp(foam,0.,1.));
   c=mix(w,air(vec3(d.x,0.,d.z)),smoothstep(135.,205.,dist));
@@ -70,7 +71,7 @@ void main(){
   }
   c*=1.-ao*.058;
  }
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c,min(min(z,dist),160.)/160.);
 }`);
 const finish=pass(`
 vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -91,7 +92,14 @@ void main(){
  for(int i=2;i<7;i++)glow+=max(textureLod(imageMap,st,float(i)).rgb-.72,0.)*.18;
  vec3 local=textureLod(imageMap,st,1.).rgb;
  c+=grade.w*clamp(c-local,-.28*c,.44*c)+grade.z*glow;
+ if(lens.y>0.){
+  float z=texture2D(imageMap,st).a*160.;
+  float coc=clamp(abs(1.-lens.x/max(.15,z))*lens.y,0.,4.);
+  c=mix(c,textureLod(imageMap,st,coc).rgb,.9*smoothstep(.1,1.4,coc));
+ }
+ c*=vec3(1.+lens.z,1.,1.-lens.z);
  c=film(max(c*grade.x*.93,0.));
+ c+=lens.w*vec3(.056,-.023,.09)*smoothstep(.07,.8,c.r);
  c=mix(vec3(dot(c,vec3(.213,.715,.072))),c,grade.y);
  c*=1.-.26*dot(st-.5,st-.5);
  gl_FragColor=vec4(pow(max(c,0.),vec3(.45455)),1.);

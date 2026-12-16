@@ -33,7 +33,7 @@ const sky=mesh(new T.SphereGeometry(340,48,24),shader(`
  float r=distance(d,sun);
  c+=vec3(13.,9.,3.)*(1.-smoothstep(.033,.035,r)+.12*exp(-r*20.))*(1.-storm);
  vec3 moon=normalize(vec3(.22,.29,-1.));
- c+=(1.-day())*(vec3(2.,2.,3.)*(1.-smoothstep(.027,.029,distance(d,moon)))+.18*exp(-distance(d,moon)*8.));
+ c+=(1.-smoothstep(-.12,-.04,sun.y))*(vec3(2.,2.,3.)*(1.-smoothstep(.027,.029,distance(d,moon)))+.18*exp(-distance(d,moon)*8.));
  vec2 star=d.xy*380.;
  c+=step(.995,hash(floor(star)))*(1.-smoothstep(.04,.35,length(fract(star)-.5)))*(1.-day());
  if(d.y>.015){
@@ -56,10 +56,50 @@ sky.material.depthWrite=false;sky.renderOrder=-5;
 const seaGeo=new T.PlaneGeometry(440,440,125,125);seaGeo.rotateX(-pi/2);
 const sea=mesh(seaGeo,new T.MeshBasicMaterial({color:0x008a99}),0,0,0);
 
-const falls=mesh(new T.PlaneGeometry(1.45,8,32,42),shader(`
- float f=fb(vec2(world.x*16.,world.y*.48+clock*4.));
- gl_FragColor=vec4(mix(vec3(.04,.21,.29),vec3(1.32),smoothstep(.32,.72,f))*(.4+.6*day()),1.);
-`,`world.x+=.05*sin(world.y+clock)+.18*sin(19.*world.x+clock)*(.1+.05*(8.-world.y))+.018*(8.-world.y)*(8.-world.y);world.z+=.099*sin(world.x*15.)+.016*(8.-world.y)*(8.-world.y);`),9,4,6.18);
+// 同一张参数网格先沿河床前进，再沿具有水平初速的抛物线下落
+const water=new T.PlaneGeometry(2,2,64,152),pWater=water.attributes.position;
+for(let i=0;i<pWater.count;i++){
+ const cross=pWater.getX(i),u=1-pWater.getY(i);
+ const tau=Math.max(0,u-1),z=lip-10.3*Math.max(0,1-u);
+ const s=stream(z),spread=1-.15*sin(tau*pi)+.25*tau*tau;
+ const lateral=cross*spread*(s.w+.19);
+ pWater.setXYZ(i,s.x+lateral+.38*tau*tau,s.y-8.68*tau*tau-.19*tau,z+2.21*tau+.13*tau*sin(12*cross))
+}
+water.computeVertexNormals();
+const falls=mesh(water,new T.ShaderMaterial({
+ uniforms:U,side:T.DoubleSide,
+ vertexShader:`
+ uniform float clock;
+ varying vec2 flow;
+ void main(){
+  flow=vec2(uv.x,1.-uv.y);
+  vec3 p=position;
+  float fall=smoothstep(.5,1.,flow.y);
+  p.z+=fall*.13*sin(flow.x*41.+flow.y*15.-clock*4.);
+  p.y+=.017*sin(flow.x*24.+flow.y*89.-clock*5.);
+  p.x+=fall*.08*sin(flow.y*18.-clock*3.+flow.x*7.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,fragmentShader:common+`
+ varying vec2 flow;
+ void main(){
+  float u=flow.x,v=flow.y;
+  float t=clock*.41;
+  float fall=smoothstep(.46,.61,v);
+  float edge=abs(2.*u-1.);
+  float streak=fb(vec2(23.*u+sin(13.*v-3.*t)*.19,v*8.-t*4.));
+  float lace=fb(vec2(48.*u,v*21.-t*9.));
+  float broken=fall*(.23+v*v*.21);
+  if(edge>.97-broken*(.94-streak+.3*sin(51.*u))||fall>.76&&streak+.25*lace<.415)discard;
+  vec3 river=mix(vec3(.012,.139,.174),vec3(.064,.56,.51),lace);
+  float ripple=noise(vec2(8.*u,v*140.-clock*4.));
+  river+=vec3(.24)*smoothstep(.74,.98,ripple);
+  vec3 plume=mix(vec3(.065,.38,.53),vec3(.94,1.28,1.49),smoothstep(.37,.8,streak+.16*lace));
+  float lipFoam=exp(-abs(v-.515)*53.)*lace;
+  vec3 c=mix(river,plume,smoothstep(.46,.55,v))+.55*lipFoam+.13*smoothstep(.84,1.,v);
+  gl_FragColor=vec4(c*(.18+.82*day())*(1.-.44*storm),1.);
+ }`
+}),0,0,0);
+
 const haze=new T.FogExp2(0xf2a087,.012);scene.fog=haze;
 const hemi=new T.HemisphereLight(0xb1cbff,0x956e9d,1.5),key=new T.DirectionalLight(0xffbf71,3);
 scene.add(hemi,key);key.castShadow=true;
@@ -98,7 +138,7 @@ for(let j=0;j<6;j++){
 function effects(t,day){
  mist.forEach((m,i)=>{
  let u=(t*.41+i*.372)%1;
- m.position.set(9.8+sin(i*24)*u*2.2,.25+u*1.75,7.65+.5*cos(i));
+ m.position.set(9.38+sin(i*24)*u*2.2,.25+u*1.75,7.65+.5*cos(i));
  m.scale.setScalar(1.5+u*2.2);m.material.opacity=(1-u)*(.03+.17*day)
  });
  beam.material.uniforms.power.value=.19*(1-day);pivot.rotation.y=t*.72;
@@ -108,8 +148,8 @@ function effects(t,day){
  });
  for(let i=0;i<95;i++){
  let f=(i*.371+t*.82)%1;
- obj.position.set(9.96+sin(i*41)*f*1.55,.06+sin(f*pi)*(.56+.42*sin(i)),7.1+cos(i*33)*f);
- obj.rotation.set(i,t,0);obj.scale.setScalar(.06+.13*f);obj.updateMatrix();spray.setMatrixAt(i,obj.matrix)
+ obj.position.set(9.38+sin(i*41)*f*1.55,.06+4*f*(1-f)*(.56+.42*sin(i)),7.67+cos(i*33)*f);
+ obj.rotation.set(i,t,0);obj.scale.setScalar(.025+.10*(1-f));obj.updateMatrix();spray.setMatrixAt(i,obj.matrix)
  }
  spray.instanceMatrix.needsUpdate=true;
 }

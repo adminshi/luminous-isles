@@ -50,14 +50,84 @@ const columns=Array.from({length:6},basalt);
 function crag(x,z,y,r,b=-1){
  let a=rand()*.95;
  put(pick(columns),pick(rocks),x,(y+b)/2,z,r,y-b,r,0,a,-.05);
- put(rock,pick(greens),x+.18*r,y,z,r*.89,.29,r*.84,.04,a);
+ const tint=pick(greens);
+ if(z<4||a>.51)put(rock,tint,x+.21*r,y-.08,z,r*.72,.23,r*.62,.12,a,.11);
+ else put(stone,pick(rocks),x+.19*r,y-.09,z,r*.68,.42,r*.7,.2,a,.2);
 }
-for(let i=0;i<170;i++){
- let a=rand()*pi*2,r=Math.sqrt(rand()),x=12+cos(a)*5.5*r,z=-1+sin(a)*5.1*r;
- let h=8.85-r*r*1.35+rand()*.45;
- crag(x,z,h,1.72);
- if(i%5===0&&r>.58&&z<1)tree(x,h+.18,z,1.4+rand()*2.5)
+// 河谷中心线、宽度与高程由地形和水流共同使用
+const lip=5.48;
+function stream(z){
+ const u=Math.max(0,lip-z);
+ return {x:9+.51*(1-cos(u*.77)),y:8.06+.088*u,w:.77+.09*sin(u*1.8)+.65*Math.exp(-((u-8)**2)/2)}
 }
+function shelf(x,z){
+ const s=stream(z),edge=Math.abs(x-s.x)-s.w;
+ const turf=s.y+.32+.16*sin(2*x+z)+.09*cos(3*z-x);
+ const apron=T.MathUtils.smoothstep(x,11,14);
+ const raised=.74*T.MathUtils.smoothstep(-z,3.2,4.85);
+ return T.MathUtils.lerp(turf,8.81+.06*sin(x*2+z),apron)+raised-.84*(1-T.MathUtils.smoothstep(edge,-.26,.46))
+}
+const topG=new T.PlaneGeometry(12.7,11.18,100,90);
+topG.rotateX(-pi/2);topG.translate(11.85,0,-.11);
+const verts=topG.attributes.position,tones=[];
+for(let i=0;i<verts.count;i++){
+ let x=verts.getX(i),z=verts.getZ(i);
+ const side=T.MathUtils.smoothstep(Math.abs(x-9),1.45,3.6);
+ z-=side*T.MathUtils.smoothstep(z,3.8,5.48)*(.65+.46*sin(2*x)+.19*cos(5*x));
+ x+=T.MathUtils.smoothstep(7.7-x,0,2.2)*(.45+.38*sin(z*1.8));
+ verts.setX(i,x);verts.setZ(i,z);
+ const s=stream(z);
+ verts.setY(i,shelf(x,z));
+ const c=new T.Color(Math.abs(x-s.x)<s.w+.24?0x59635b:0x629235);
+ c.multiplyScalar(.95+.16*sin(x*4+z)*cos(z*3));tones.push(c.r,c.g,c.b)
+}
+topG.setAttribute('color',new T.Float32BufferAttribute(tones,3));topG.computeVertexNormals();
+const turf=mesh(topG,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}),0,0,0);
+turf.castShadow=turf.receiveShadow=true;
+// 岩壁沿草坡边缘封口
+const walls=[];
+function skirt(a,b){
+ const low=v=>[v[0],-1,v[2]];
+ walls.push(...a,...b,...low(a),...b,...low(b),...low(a))
+}
+for(let i=0;i<verts.count;i++){
+ const pt=n=>V().fromBufferAttribute(verts,n).toArray();
+ if(i%101!==100&&(i<101||i>=9090))skirt(pt(i),pt(i+1));
+ if(i<9090&&(i%101===0||i%101===100))skirt(pt(i),pt(i+101))
+}
+const wall=new T.BufferGeometry();wall.setAttribute('position',new T.Float32BufferAttribute(walls,3));wall.computeVertexNormals();
+const bank=mesh(wall,new T.MeshStandardMaterial({color:0x47435d,side:T.DoubleSide,flatShading:true}),0,0,0);
+bank.castShadow=bank.receiveShadow=true;
+for(let i=0;i<120;i++){
+ let x=5.7+rand()*12.2,z=rand()*10.72-5.5;
+ if(Math.abs(x-stream(z).x)<stream(z).w+.7||x>12&&z>-.9)continue;
+ let y=shelf(x,z);
+ if(z<-.25&&i%2)tree(x,y-.19,z,1.1+rand()*2.3);
+ else put(rock,0x768842,x,y-.08,z,.24,.19,.28)
+}
+for(let i=0;i<110;i++){
+ const z=-4.7+rand()*10.04,s=stream(z),x=s.x+(i%2?-1:1)*(s.w+.08+rand()*.34),r=.09+rand()*.25;
+ put(rock,pick(rocks),x,shelf(x,z)-.02,z,r,r*.92,r*1.32,rand(),rand())
+}
+for(let i=0;i<45;i++){
+ let x=5.52+rand()*11.9,z=5.46-.58*T.MathUtils.smoothstep(Math.abs(x-9),1.4,3.5)+.21*sin(5*x);
+ if(Math.abs(x-9)<1.22)continue;
+ const y=shelf(x,z)-.35;
+ put(pick(columns),pick(rocks),x-.24,y/2-.34,z,.75,y+.37,.76,0,rand(),-.04)
+}
+for(let i=0;i<36;i++){
+ let z=rand()*11-5.6;
+ put(pick(columns),pick(rocks),5.83+rand()*.45,3.89,z,1.24,9.26,1.1,0,rand(),-.1)
+}
+for(let j=0;j<16;j++){
+ const x=11.14+j*.426,y=shelf(x,3.52);
+ put(pole,0x703819,x,y+.24,3.52,.044,.91,.044);
+ if(j<15){
+  const dy=shelf(x+.426,3.52)-y;
+  for(let h of [.28,.59])put(box,0xa8542a,x+.213,y+h+dy/2,3.52,.45,.056,.068,0,0,Math.atan2(dy,.426))
+ }
+}
+
 // 连续拱腹、双侧拱肩和上方草甸
 // 按椭圆轮廓缝合拱腹、正背面和草坡
 const archVerts=[];
@@ -79,28 +149,17 @@ for(let j=-1;j<=1;j++)for(let i=0;i<26;i++){
  let x=15+i*.51,z=j*1.09,v=(x-21)/5.15;
  let h=8.45-.1*(x-15)+rand()*.36;
  if(Math.abs(v)<1)put(rock,pick(greens),x,h,z,.91,.33,1.36);else crag(x,z,h,1.04);
- if(j===-1&&i%4===0)tree(x,h,z,1.8+rand()*1.6)
+ if(j===-1&&i%4===0&&x>18)tree(x,h-.12,z,1.8+rand()*1.6)
 }
 for(let i=0;i<115;i++){
  const x=rand()*24-7,z=-10-rand()*10,h=2+x*.19+rand()*1.6;
  crag(x,z,h,1.88);tree(x,h,z,1+rand()*2.2)
 }
 for(let i=0;i<82;i++){
- let x=2+rand()*14,z=rand()*2.6+3.1;
- if(Math.abs(x-9)<1.65)continue;
- let y=(1+rand()*5.4)*Math.min(1,(x-1)/6);
+ let x=1+rand()*15,z=rand()*2.4+5.05;
+ if(Math.abs(x-9)<1.8)continue;
+ let y=(.4+rand()*6.3)*Math.min(1,x/5)*Math.min(1,(8-z)*.56);
  crag(x,z,y,.58+rand()*.83)
-}
-for(let i=0;i<60;i++){
- let x=6+rand()*10;
- if(Math.abs(x-9)<1)continue;
- let y=2+rand()*5;
- put(pick(columns),pick(rocks),x,y/2-.42,5.4+rand()*.51,.45+rand()*.46,y+1,.6,.045,rand(),-.18)
-}
-for(let j=0;j<20;j++){
- let x=8.1+j*.47;
- put(pole,0x713923,x,8.69,2.85,.053,.73,.053);
- for(let h of [8.61,8.88])put(box,0x9d592b,x,h,2.85,.5,.058,.06)
 }
 // 多频正弦高度场形成远山，保留西侧海平线
 for(let k=0;k<3;k++){
@@ -143,7 +202,7 @@ put(new T.TorusGeometry(1.23,.04,5,24),0x231b2b,X,16,0,1,1,1,pi/2);
 mesh(new T.CylinderGeometry(.71,.71,1.35,12),lit,X,16.1,0);
 for(let j=0;j<8;j++)put(pole,0x412230,X+.72*cos(j*pi/4),16.1,.72*sin(j*pi/4),.05,1.4,.05);
 put(pine,0x952928,X,17.2,0,1.12,1,1.12);put(pole,0x402035,X,17.9,0,.045,1,.045);
-put(box,0xffd79c,17.3,9,1,3,2.1,2.3);
+put(box,0xffd79c,17.3,9.32,1,3,1.69,2.3);
 for(let j of [-1,1]){
  put(box,0x9f3021,17.3,10.42,1+j*.72,3.5,.18,1.85,j*.6);
  mesh(box,lit,17.3+j*.78,9.26,2.17).scale.set(.55,.7,.06)
@@ -205,6 +264,25 @@ for(let i=0;i<55;i++){
 for(let i=0;i<12;i++){
  let x=-rand()*6,z=24.7+rand()*.45;
  put(rock,pick(rocks),x,hill(x,z)-.24,z,.59,.51,.62,rand(),rand())
+}
+// 源头为泉潭，岩块压住水面起点
+for(let j=0;j<29;j++){
+ let a=j*.115,x=9.05+1.61*cos(a),z=-3.38-1.44*sin(a),r=.41+.5*rand();
+ put(rock,pick(rocks),x,8.91+rand()*.27,z,r,r*1.43,r,rand(),rand());
+ if(j%5===0)tree(x,9.31,z-.39,1.54+rand())
+}
+for(let i=0;i<84;i++){
+ const x=4.75+rand()*12.6,z=5.28+.87*rand();
+ if(Math.abs(x-9)<1.29)continue;
+ let r=.25+.55*rand(),y=(1+rand()*5.76);
+ put(pick(columns),pick(rocks),x,y/2-.4,z,r,1+y,r,.04,rand(),-.16)
+}
+for(let j=0;j<1500;j++){
+ const x=6.4+rand()*11,z=rand()*8-3.88,s=stream(z);
+ if(Math.abs(x-s.x)<s.w+.32||x>13&&z<2.7)continue;
+ const y=shelf(x,z);
+ put(pine,pick(greens),x,y+.052,z,.045,.13+rand()*.21,.048,0,0,rand()-.5);
+ if(j%9===0)put(stone,pick([0xffcc28,0xff623a,0xcc80ef]),x,y+.17,z,.055,.07,.06)
 }
 for(const [g,items] of groups){
  const m=new T.InstancedMesh(g,solid,items.length);
