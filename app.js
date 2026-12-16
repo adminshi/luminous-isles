@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),canvas=gl.domElement;
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=Math.max(54,Math.min(98,2*Math.atan(.7/cam.aspect)*180/pi));cam.updateProjectionMatrix();
- gl.setPixelRatio(Math.min(2,devicePixelRatio)*Number($('quality').value));gl.setSize(innerWidth,innerHeight)
+ gl.setPixelRatio(Math.min(Math.sqrt(8300000/(innerWidth*innerHeight)),Math.min(1.6,devicePixelRatio)*Number($('quality').value)));gl.setSize(innerWidth,innerHeight)
 }
 window.onresize=$('quality').onchange=resize;resize();
 const route=new T.CatmullRomCurve3([[0,7,32],[-6,4,19],[13,3,11],[20.8,2,4],[20.8,3,-3],[30,12,-6],[22,17,5],[6,13,12],[0,7,32]].map(v=>V(...v)));
@@ -56,7 +56,7 @@ fragmentShader:`varying float h;void main(){gl_FragColor=vec4(mix(vec3(.06,.25,.
 const modes=[null,new T.MeshBasicMaterial({wireframe:true,color:0x6cdac7}),new T.MeshNormalMaterial(),new T.ShaderMaterial({vertexShader:heightMat.vertexShader.replace('h=p.y;', 'h=-(viewMatrix*p).z;'),fragmentShader:'varying float h;void main(){gl_FragColor=vec4(vec3(exp(-.028*h)),1.);}'}),new T.MeshBasicMaterial({color:0xabbbb7}),heightMat];
 $('mode').onchange=()=>{
  let i=$('mode').selectedIndex;
- scene.overrideMaterial=modes[i];sky.visible=lamp.visible=!i;cam.far=460;cam.updateProjectionMatrix()
+ scene.overrideMaterial=modes[i];mist.forEach(m=>m.visible=!i);sky.visible=lamp.visible=!i;cam.far=460;cam.updateProjectionMatrix()
 };
 $('shade').onchange=()=>{gl.shadowMap.enabled=$('shade').checked;gl.shadowMap.needsUpdate=true};
 let last=performance.now(),stamp=last,count=0;
@@ -67,9 +67,9 @@ function frame(now){
  $('time').value=$('preset').textContent=[Math.floor(h),Math.floor(h*60+.0001)%60].map(n=>('0'+n).slice(-2)).join(':');
  U.amp.value=+$('wave').value;U.breeze.value=+$('wind').value;
  lighting(h,$('weather').selectedIndex,t,paused?0:dt);
- boat.position.set(-6+sin(t*.1)*3,.12*sin(t*1.6),7);boat.rotation.z=.07*sin(t*1.7);
+ boat.position.set(-8+sin(t*.1)*2,.12*sin(t*1.6),7);boat.rotation.z=.07*sin(t*1.7);
  if($('mode').selectedIndex){rain.visible=false;beam.visible=false}else beam.visible=true;
- gl.render(scene,cam);count++;
+ drawBay();count++;
  if(now-stamp>1000){$('fps').textContent=(count*1000/(now-stamp)).toFixed(1)+' FPS';count=0;stamp=now}
  requestAnimationFrame(frame)
 }
