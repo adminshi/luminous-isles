@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮光之境 · 暮色海湾</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102535;color:ivory;font:14px "Microsoft YaHei",sans-serif;overflow:hidden}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer,aside,#show{position:fixed;z-index:1}
+header{left:4%;top:5%;text-shadow:0 2px 12px #183141;pointer-events:none}
+h1{font: bold 34px SimSun,serif;letter-spacing:.2em;margin:0 0 8px}small{letter-spacing:.25em}
+footer,aside,button,select{background:#0b2033cc;backdrop-filter:blur(14px);border:1px solid #fff3;border-radius:12px}
+footer{bottom:4%;left:50%;transform:translateX(-50%);padding:5px;white-space:nowrap}
+button,select{color:inherit;font:inherit;cursor:pointer;padding:9px 14px;border-radius:8px}footer button{background:none;border:none}
+button:hover,button.active{background:#ffd899;color:#202731}
+aside{right:3%;top:5%;width:248px;padding:18px;max-height:76vh;overflow:auto}
+label{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+input{accent-color:#ffc276;max-width:60%}select{padding:5px;background:#173447}
+p{font-size:12px;color:#d2e0e4;line-height:1.9;margin:12px 0 0}#show{right:10px;bottom:10px;opacity:.25}#show:hover{opacity:1}
+@media(max-width:650px){footer button{font-size:12px;padding:8px 5px}h1{font-size:24px}aside{top:17%;max-height:68vh}}
+</style>
+<body>
+<div id="hud"><header><h1>浮光之境</h1><small>暮色海湾 · Luminous Isles</small></header>
+<aside hidden id="panel"><b>环境与渲染</b>　<span id="fps"></span>
+<label>时间 <output id="time"></output><input id="hour" type="range" min="0" max="23.99" step=".01" value="17.7"></label>
+<label>昼夜循环<input id="cycle" type="checkbox"></label>
+<label>天气<select id="weather"><option>晴朗<option>多云<option>雾天<option>雨天<option>雪天</select></label>
+<label>浪高<input type="range" id="wave" max="2" step=".05" value="1"></label>
+<label>风速<input type="range" id="wind" max="3" step=".1" value="1"></label>
+<label>实时阴影<input type="checkbox" checked id="shade"></label>
+<label>画质<select id="quality"><option value="0.65">流畅<option value="1" selected>标准<option value="1.5">精细</select></label>
+<label>观察模式<select id="mode"><option>完整渲染<option>线框<option>法向量<option>深度<option>无光照<option>高度</select></label>
+<p>拖动转向 · 滚轮推进 · WASD 移动<br>Q / E 升降 · Shift 加速 · 空格暂停<br>R 复位 · F 全屏 · H 隐藏界面</p>
+</aside>
+<footer><button id="tour">▷ 巡航</button><button id="home">复位</button><button id="preset">17:42</button><button id="settings">环境</button><button id="shot">截图</button><button id="hide">隐藏</button></footer></div>
+<button hidden id="show">显示</button>
+<script src="vendor/three.min.js"></script><script src="world.js"></script><script src="light.js"></script><script src="app.js"></script></body></html>
+
