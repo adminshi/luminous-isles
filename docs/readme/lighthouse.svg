@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-label="暮色海湾的灯塔">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#353277"/><stop offset=".5" stop-color="#eb6282"/><stop offset=".76" stop-color="#ffc371"/>
+    </linearGradient>
+    <clipPath id="disc"><circle cx="40" cy="40" r="39"/></clipPath>
+  </defs>
+  <g clip-path="url(#disc)">
+    <path fill="url(#sky)" d="M0 0h80v80H0z"/>
+    <circle fill="#fff4b4" cx="22" cy="46" r="10"/>
+    <path fill="#58437b" d="M0 55l13-8 10 5 10-7 11 8 23-12 13 6v14H0"/>
+    <path fill="#007a92" d="M0 54h80v26H0z"/>
+    <path fill="#28c5b7" d="M0 61l33-2 6 3 41 5v13H0z"/>
+    <path fill="#ffe8a9" d="M8 56h24l-10 2zm6 5h13l-7 2z"/>
+    <path fill="#fff298" d="M44 24L-2 6v26l46-3z" opacity=".85"/>
+    <path fill="#fff4e7" d="M43 30h13l4 29H39z"/>
+    <path fill="#de3447" d="M42 37h15l1 7H41zm-2 14h19l1 7H39z"/>
+    <path fill="#593859" opacity=".4" d="M53 30h3l4 29h-6z"/>
+    <path fill="#162c46" d="M38 29h23v5H38zm4-8h15v9H42zM39 21l10-8 11 8z"/>
+    <path fill="#ffed90" d="M44 23h11v6H44z"/>
+    <path stroke="#162c46" stroke-width="2" d="M49 11v5m0 7v6m0 17v3"/>
+    <path fill="#273353" d="M12 75l12-9 14-10h23l19-9v33H12Z"/>
+    <path fill="#46508a" d="m24 66 14-10 7 1-6 10z"/>
+    <path fill="#222841" d="M47 76l9-17 13-3-6 21z"/>
+    <path fill="#97dc88" d="M30 61l7-6 23 1 9-4-5 6z"/>
+  </g>
+</svg>
