@@ -1,0 +1,88 @@
+% !TeX program = xelatex
+% UTF-8；在本文件所在目录运行两次 xelatex main.tex，或一次 tectonic main.tex。
+\documentclass[a4paper,12pt]{report}
+\usepackage{indentfirst}
+\usepackage[UTF8,fontset=fandol]{ctex}
+\usepackage{fontspec,graphicx,array,setspace,fancyhdr,amsmath}
+\usepackage{titlesec,titletoc}
+\usepackage[top=30mm,bottom=30mm,left=20mm,right=20mm,headheight=16pt]{geometry}
+\setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,
+  ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
+\graphicspath{{figure/}}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip=0pt plus 1pt minus .1pt
+\setlength{\parindent}{2\ccwd}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\newcommand{\studentname}{施梦颖}
+\newcommand{\studentid}{2413292}
+\newcommand{\college}{软件学院}
+\newcommand{\course}{计算机图形学}
+\newcommand{\project}{浮光之境——暮色海湾}
+\newcommand{\reportdate}{2026年12月17日}
+
+% 采用学校模板的版心、页眉、页码及点线目录。
+\newcommand{\reporthead}{%
+ \fancyhf{}\fancyhead[L]{\kaishu\zihao{-4}《\course》课程设计报告}%
+ \fancyhead[R]{\kaishu\zihao{-4}\studentname}\fancyfoot[C]{\thepage}%
+ \renewcommand{\headrulewidth}{0.4pt}}
+\pagestyle{fancy}\reporthead
+\fancypagestyle{plain}{\reporthead}
+\titleformat{\chapter}{\centering\zihao{-1}\heiti}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{6mm}{9mm}
+\titleformat{\section}{\zihao{4}\bfseries\heiti}{\thesection}{1em}{}
+\titleformat{\subsection}{\zihao{-4}\bfseries\heiti}{\thesubsection}{1em}{}
+\titlespacing{\section}{0pt}{10pt plus 2pt}{5pt}
+\titlespacing{\subsection}{0pt}{8pt plus 1pt}{3pt}
+\renewcommand\thesection{\arabic{section}}
+\renewcommand\thesubsection{\thesection.\arabic{subsection}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\thetable}{\arabic{table}}
+\renewcommand{\theequation}{\arabic{equation}}
+\renewcommand{\contentsname}{目\quad 录}
+\setcounter{tocdepth}{2}
+\titlecontents{section}[2em]{\vspace{.22\baselineskip}\songti\zihao{-4}}{\thecontentslabel\quad}{}{\hspace{.5em}\titlerule*[4pt]{$\cdot$}\contentspage}
+\titlecontents{subsection}[4em]{\vspace{.09\baselineskip}\songti\zihao{-4}}{\thecontentslabel\quad}{}{\hspace{.5em}\titlerule*[4pt]{$\cdot$}\contentspage}
+% 对照图共用一个编号，图注注明左右顺序。
+\newcommand{\plate}[2]{\par\medskip\noindent\begin{minipage}{\linewidth}
+ \centering #1\par\smallskip\refstepcounter{figure}{\zihao{5}图~\thefigure\quad #2}
+ \end{minipage}\par\medskip}
+\newcommand{\shot}[3][.92]{\plate{\includegraphics[width=#1\linewidth]{#2}}{#3}}
+\newcommand{\pair}[3]{\plate{\includegraphics[width=.492\linewidth]{#1}\hfill
+ \includegraphics[width=.492\linewidth]{#2}}{#3}}
+\newcommand{\coveritem}[2]{\makebox[4em][s]{#1}：& {\kaishu #2}\\}
+% 以原图实际尺寸的比例选取同一区域，原点在左上角，避免不同驱动对 DPI 的解释差异。
+\newsavebox{\sampleimage}
+\newcommand{\detail}[1]{%
+ \sbox{\sampleimage}{\includegraphics{#1}}%
+ \edef\putdetail{\noexpand\includegraphics[width=.44\noexpand\linewidth,clip,trim={%
+ \the\dimexpr\wd\sampleimage*480/1280\relax\space
+ \the\dimexpr\ht\sampleimage*170/720\relax\space
+ \the\dimexpr\wd\sampleimage*650/1280\relax\space
+ \the\dimexpr\ht\sampleimage*450/720\relax}]{#1}}\putdetail}
+\begin{document}
+\begin{titlepage}
+ \begin{center}
+ \includegraphics[width=\textwidth]{nankai.jpg}\par
+ \vspace{46mm}
+ {\zihao{1}\bfseries\heiti《\course》课程设计报告\par}
+ \vspace{14mm}\vfill
+ \setlength{\extrarowheight}{2mm}
+ {\songti\zihao{3}\begin{tabular}{r@{\enspace}l}
+ \coveritem{项目名称}{\project}
+ \coveritem{学\hfill 院}{\college}
+ \coveritem{姓\hfill 名}{\studentname}
+ \coveritem{学\hfill 号}{\studentid}
+ \end{tabular}\par}
+ \vspace{1cm}\vfill
+ {\zihao{4}\reportdate\par}
+ \end{center}
+\end{titlepage}
+\tableofcontents
+\clearpage\setcounter{page}{1}
+\chapter*{\project}
+\begin{spacing}{1.5}
+\songti\zihao{-4}
+\input{body}
+\end{spacing}
+\end{document}

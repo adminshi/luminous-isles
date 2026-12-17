@@ -34,3 +34,6 @@ vendor/three.min.js    Three.js r160 浏览器运行库
 vendor/LICENSE.txt     第三方 MIT 许可证
 场景由代码生成。水深、反光、焦散和灯塔光束均为视觉近似。观察模式显示基础几何体，不执行水面合成。
 
+五、课程报告
+课程设计报告.pdf 为已编译的报告。report/main.tex 是 LaTeX 入口，report/body.tex 是正文，report/figure 保存校标和运行截图。
+如需重新编译，请在 report 目录运行两次 xelatex main.tex 或一次 tectonic main.tex，详见 report/README.txt。运行场景无需安装 LaTeX。
