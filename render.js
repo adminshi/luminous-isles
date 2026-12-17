@@ -6,7 +6,7 @@ const land=new T.WebGLRenderTarget(1,1,{...opts,depthTexture:new T.DepthTexture(
 const color=new T.WebGLRenderTarget(1,1,{...opts,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
 const post=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
 const lens=new T.Vector4(25,0,0,0);
-const uniforms={lens:{value:lens},...U,landMap:{value:land.texture},depthMap:{value:land.depthTexture},imageMap:{value:color.texture},
+const uniforms={shoreMap:{value:null},lens:{value:lens},...U,landMap:{value:land.texture},depthMap:{value:land.depthTexture},imageMap:{value:color.texture},
  inv:{value:new T.Matrix4()},eye:{value:cam.position},px:{value:new T.Vector2()},grade:{value:new T.Vector4()}};
 function pass(code){
  return new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
@@ -17,7 +17,7 @@ function pass(code){
  uniform vec4 grade,lens;
  uniform vec3 eye;
  uniform mat4 inv;
- uniform sampler2D landMap,depthMap,imageMap;
+ uniform sampler2D shoreMap,landMap,depthMap,imageMap;
  float depthAt(vec2 uv){return 46./(460.-texture2D(depthMap,uv).r*459.9);}
  `+code})
 }
@@ -32,35 +32,50 @@ void main(){
  vec3 ray=(v.xyz/v.w-eye)/460.;
  vec3 d=normalize(ray);
  float t=clock*(.67+.67*breeze);
- float dist=eye.y/max(.001,-ray.y);
+ float dist=ray.y<0.?eye.y/max(.00001,-ray.y):100000.;
  if(dist<205.){
   for(int j=0;j<2;j++)dist=(eye.y-waves(eye.xz+dist*ray.xz,t))/max(.001,-ray.y);
  }
- if(z>dist && dist<205.){
-  vec2 p=eye.xz+ray.xz*dist;
-  float gap=(z-dist)*max(.09,-d.y);
+ if(ray.y<0. && (z>dist || z>320.)){
+  vec2 p=eye.xz+ray.xz*min(dist,420.);
+  // 天空深度为远裁面，近地平线的交点可能在其后；按深海处理，避免指数溢出。
+  float gap=z>320.?100.:max(0.,(z-dist)*max(.09,-d.y));
   float f=fb(p*1.35+vec2(.18,-.28)*t);
   vec2 n=vec2(f-.5,noise(p*vec2(2.3,6.)+t*.5)-.5);
   n+=.25*(vec2(noise(p*10.+t),noise(p*17.-t))-.5);
   vec3 N=normalize(vec3(n.x*.55*amp,1.,n.y*.32*amp));
   vec3 R=reflect(d,N);
   float fres=pow(1.-abs(dot(N,d)),4.);
-  float shallow=max(exp(-.33*gap),smoothstep(3.,21.,p.y)*(.55+.28*f));
+  vec2 coord=((p+vec2(100.,78.))*5.+.5)/1024.;
+  float chart=texture2D(shoreMap,coord).r;
+  float edge=min(min(coord.x,1.-coord.x),min(coord.y,1.-coord.y));
+  float bathy=mix(9.,8.*chart,smoothstep(.0,.05,edge));
+  // 岩拱下方有通道，海床不应被拱顶的投影抬高。
+  float passage=(1.-smoothstep(2.3,4.65,abs(p.x-21.)))*(1.-smoothstep(3.6,5.6,abs(p.y)));
+  bathy=mix(bathy,4.7,passage);
+  float lagoon=length((p-vec2(4.,20.))*vec2(.88,1.12))+6.*(fb(p*.15)-.5);
+  float shallow=max(exp(-.54*bathy),(1.-smoothstep(4.,25.,lagoon))*(.55+.28*f));
   vec2 q=st+n*.034*amp;
   vec3 bottom=texture2D(landMap,depthAt(q)>dist?q:st).rgb;
   vec3 w=mix(vec3(.003,.074,.126),vec3(.001,.32,.225),shallow)*(.48+f*.84);
   float caustic=1.-smoothstep(.0,.039,abs(f+.14*noise(p*5.)-.56));
-  w+=shallow*(.75*bottom+vec3(.04,.58,.28)*caustic);
+  w+=shallow*(.18*min(bottom,vec3(.15,.47,.55))+vec3(.04,.58,.28)*caustic);
   w*=.18+.82*day();
   w=mix(w,air(R),fres*.21);
   float spec=distance(R,sun);
   w+=vec3(1.,.55,.095)*(16.*exp(-spec*32.)+.2*exp(-spec*8.))*day()*(1.-storm);
+  gap=mix(gap,bathy,.9*smoothstep(.25,.9,gap));
   float foam=1.-smoothstep(.015,.17,abs(gap-.2+f*.6-.15*sin(t+f*19.)));
   foam+=1.-smoothstep(.02,.12,abs(gap-.85+f*.73));
   float splash=length((p-vec2(9.38,7.68))*vec2(.65,1.));
   foam+=1.-smoothstep(.18,1.74,splash+f*.76);
   w=mix(w,vec3(.78,1.24,1.3)*(.13+.87*day()),clamp(foam,0.,1.));
-  c=mix(w,air(vec3(d.x,0.,d.z)),smoothstep(135.,205.,dist));
+  float farSea=smoothstep(75.,205.,dist);
+  w=mix(w,vec3(.015,.095,.17)*(.25+.75*day()),farSea*.85);
+  vec3 horizon=air(normalize(vec3(d.x,.0001,d.z)));
+  // 水面在视线平行海面时与天幕相接，保留日轮下缘。
+  horizon+=vec3(13.,9.,3.)*(1.-smoothstep(.033,.035,distance(d,sun)))*(1.-storm)*day();
+  c=mix(w,horizon,smoothstep(.0,1.,max(farSea*.58,1.-abs(d.y)*14.)));
  }else if(z<85.){
   // 局部接触阴影：仅累积邻近且位于当前片元之前的遮挡
   float ao=0.;

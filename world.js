@@ -110,7 +110,7 @@ for(let i=0;i<110;i++){
  put(rock,pick(rocks),x,shelf(x,z)-.02,z,r,r*.92,r*1.32,rand(),rand())
 }
 for(let i=0;i<45;i++){
- let x=5.52+rand()*11.9,z=5.46-.58*T.MathUtils.smoothstep(Math.abs(x-9),1.4,3.5)+.21*sin(5*x);
+ let x=5.52+rand()*10.9,z=5.46-.58*T.MathUtils.smoothstep(Math.abs(x-9),1.4,3.5)+.21*sin(5*x);
  if(Math.abs(x-9)<1.22)continue;
  const y=shelf(x,z)-.35;
  put(pick(columns),pick(rocks),x-.24,y/2-.34,z,.75,y+.37,.76,0,rand(),-.04)
@@ -161,32 +161,58 @@ for(let i=0;i<82;i++){
  let y=(.4+rand()*6.3)*Math.min(1,x/5)*Math.min(1,(8-z)*.56);
  crag(x,z,y,.58+rand()*.83)
 }
-// 多频正弦高度场形成远山，保留西侧海平线
-for(let k=0;k<3;k++){
- const g=new T.PlaneGeometry(340,300,190,116);g.rotateX(-pi/2);
- const p=g.attributes.position;
- for(let i=0;i<p.count;i++){
-  let x=p.getX(i),z=p.getZ(i),u=x+k*21;
-  let ridge=10+4*sin(u*.11)+4*sin(u*.31)+2*sin(u*.63+z*.22)+rand()*2;
-  let y=(ridge+k*5-Math.abs(z+50+k*33+7*cos(u*.12))*.84)*Math.min(1,Math.max(0,(x+43+k*7)/47));
-  p.setY(i,y-2)
+// 远山沿方位角闭合，落日方向的水道在地平线处留白。
+const smooth=T.MathUtils.smoothstep;
+function terrain(nx,nz,point,paint){
+ const g=new T.PlaneGeometry(1,1,nx,nz),a=g.attributes.position,colors=[];
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+  const p=point(i/nx,j/nz);a.setXYZ(j*(nx+1)+i,...p);
+  colors.push(...paint(...p).toArray())
  }
- g.computeVertexNormals();mesh(g,new T.MeshStandardMaterial({color:[0x484f88,0x525084,0x846095][k],flatShading:true}),0,0,0)
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+ const m=mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),0,0,0);
+ m.receiveShadow=true;return m
 }
+for(let k=0;k<2;k++){
+ terrain(440,24,(u,v)=>{
+  const a=2*pi*u,offset=12*sin(7*a+k)+7*sin(13*a+1.5*k);
+  const r=116+k*48+offset+76*(v-.5);
+  const peak=11+7*cos(7*a+1.3*k)+3.4*cos(19*a+k)+5*sin(3*a)+2.4*cos(67*a+v*5)+k*9;
+  const cut=smooth(Math.abs(Math.atan2(sin(a+.54),cos(a+.54))),.12,.41);
+  const y=(peak-86*Math.abs(v-.5)+1.5*sin(a*139+v*35))*cut-3-9*smooth(Math.abs(v-.5),.29,.48);
+  return [sin(a)*r,y,32-cos(a)*r]
+ },(x,y,z)=>new T.Color(k?0x9b7796:0x555889).lerp(new T.Color(0xffdfdd),smooth(y,27,36)*.74))
+}
+// 草坡延伸到水线以下，岛缘没有垂直裁切面
+function hill(x,z){
+ const r=Math.hypot((x+8)/13,(z-32)/11)+.044*sin(.82*x+.4*z)+.038*cos(.77*z);
+ const h=3.44+1.02*sin(x*.29+z*.24)+.46*cos(z*.84-x*.55)+.2*cos(1.7*x+.92*z);
+ const bluff=6.55+.28*(z-29)-.31*(x+9)+.32*sin(x+z*.5);
+ const blend=(1-smooth(z,28.5,33))*smooth(x,-11,-7)*(1-smooth(x,0,3));
+ return T.MathUtils.lerp(T.MathUtils.lerp(h,bluff,blend),-10.3,smooth(r,.81,1.25))
+}
+function shoreColor(x,y,z){
+ return new T.Color(0xb59364).lerp(new T.Color(0x566037),smooth(y,.34,1.3))
+ .lerp(new T.Color(0x618e32),smooth(y,1.1,2.75)).multiplyScalar(.84+.17*sin(x*1.8+z)+.1*cos(z*3.6))
+}
+terrain(124,104,(u,v)=>{let x=u*34-25,z=17+30*v;return [x,hill(x,z),z]},shoreColor);
 
 for(const [x,z,r] of [[-2,15,.83],[-.85,15.5,.54],[1,8,.38],[12,13,.56],[15,9,.72],[5,6,.37],[8,20,.53]]){
  for(let j=0;j<5;j++)put(stone,pick(rocks),x+rand()*r,-.19,z+rand()*r,r,r*(.7+rand()),r*.84,rand(),rand())
 }
 // 连续海床
-const bed=new T.PlaneGeometry(220,220,96,96);bed.rotateX(-pi/2);
+const bed=new T.PlaneGeometry(580,580,228,228);bed.rotateX(-pi/2);
 const bp=bed.attributes.position;
 for(let i=0;i<bp.count;i++){
  let x=bp.getX(i),z=bp.getZ(i);
- bp.setY(i,-2.9-.18*Math.max(0,13-z)-.69*sin(.73*x)*cos(.58*z)-rand()*.55)
+ bp.setY(i,-2.9-.11*Math.max(0,Math.hypot(x,z-20)-19)-.69*sin(.73*x)*cos(.58*z)-rand()*.55)
 }
 bed.computeVertexNormals();mesh(bed,new T.MeshStandardMaterial({color:0x0b6758,flatShading:true}),0,0,0);
 // 浅海海床
-for(let i=0;i<230;i++)put(rock,0x237878,rand()*43-20,-3.07,rand()*14+10,rand()*2+.6,rand()*1.38,1.7,0,rand());
+for(let i=0;i<230;i++){
+ const a=rand()*2*pi,r=Math.sqrt(rand()),radius=r*(1+.19*sin(5*a)+.11*cos(3*a));
+ put(rock,0x237878,4+cos(a)*radius*17,-2.65-r*r*1.3,20+sin(a)*radius*12,rand()*2+.6,rand()*1.38,1.7,0,rand())
+}
 // 灯塔、护栏、灯室和守塔人的小屋
 const X=14.5,Y=9,Z=0;
 for(let i=0;i<5;i++){
@@ -224,13 +250,8 @@ for(let j of [-1,1]){
 put(pole,0x35293d,X,16.84,0,1.04,.12,1.04);
 put(pole,0x56372f,X,9.11,0,1.38,.32,1.38);
 // 近景坡地与花丛
-function hill(x,z){return 6.55+.28*(z-29)-.31*(x+9)+.32*sin(x+z*.5)}
-let grass=new T.PlaneGeometry(26,17,42,34);grass.rotateX(-pi/2);grass.translate(-13,0,33);
-let pos=grass.attributes.position;
-for(let i=0;i<pos.count;i++)pos.setY(i,hill(pos.getX(i),pos.getZ(i)));
-grass.computeVertexNormals();mesh(grass,new T.MeshStandardMaterial({color:0x688d26,flatShading:true}),0,0,0);
 for(let i=0;i<4900;i++){
- let x=-rand()*7,z=24.5+rand()*5,y=hill(x,z),h=.1+rand()*.38;
+ let x=-rand()*7,z=24.5+rand()*5,y=hill(x,z),h=.1+rand()*.38;if(y<1.35||z>28.72+.62*sin(2.2*x)||x<-6.37+.63*sin(1.93*z))continue;
  put(pine,pick(greens),x,y+h*.37,z,.055,h,.055,0,0,rand()-.5);
  if(i%17===0){
  let c=pick([0xff3218,0xffb331,0xfff7ef,0xaf31ff]);
@@ -239,7 +260,7 @@ for(let i=0;i<4900;i++){
  }
 }
 for(let i=0;i<33;i++){
- let x=-rand()*15;put(rock,pick(rocks),x,1.4,25,1.5,hill(x,25)-1,1.6)
+ let x=-rand()*15;if(hill(x,25)<1.6)continue;put(rock,pick(rocks),x,1.4,25,1.5,hill(x,25)-1,1.6)
 }
 
 
@@ -283,6 +304,151 @@ for(let j=0;j<1500;j++){
  const y=shelf(x,z);
  put(pine,pick(greens),x,y+.052,z,.045,.13+rand()*.21,.048,0,0,rand()-.5);
  if(j%9===0)put(stone,pick([0xffcc28,0xff623a,0xcc80ef]),x,y+.17,z,.055,.07,.06)
+}
+// 潮间带、林线和居民点共用局部高度函数
+function grove(cx,cz,rx,rz,height,n,avoid=()=>false){
+ for(let i=0;i<n;i++){
+  const x=cx+(rand()*2-1)*rx,z=cz+(rand()*2-1)*rz,y=height(x,z);
+  if(avoid(x,z))continue;
+  if(y>.94){
+   if(rand()<.67)tree(x,y-.25,z,1.2+rand()*3.18);
+   else put(rock,pick(greens),x,y-.08,z,.53,.36,.49)
+  }else if(y>-.84){
+   const r=.28+rand()*.79;
+   put(stone,pick(rocks),x,y-.32,z,r,r*.95,r*.87,rand(),rand())
+  }
+ }
+}
+grove(-8,32,14,12,hill,290,(x,z)=>(x>-8&&z<36)||(x>-3&&z<40));
+for(let j=0;j<3900;j++){
+ const x=-20+rand()*23,z=23+rand()*19,y=hill(x,z);
+ if(y<1.25||z<28.1&&x>-6.4)continue;
+ const h=.11+rand()*.34;
+ put(pine,pick(greens),x,y+h*.33,z,.068,h,.061,0,0,rand()-.5);
+ if(j%7===0)put(stone,pick([0xffce29,0xc084fa,0xff5959]),x,y+h,z,.08,.07,.085)
+}
+function cottage(x,y,z){
+ put(box,0x735145,x,y-.35,z,3.05,1.45,2.5);
+ put(box,0xffd59d,x,y+1,z,2.93,1.84,2.35);
+ for(let s of [-1,1]){
+  put(box,0xb73f21,x,y+2.23,z+s*.7,3.62,.18,1.83,s*.61);
+  put(box,0x572b23,x,y+.87,z+s*1.2,.61,1.55,.12);
+  for(let a of [-1,1]){
+   const wx=x+a*.92;
+   put(box,0x542d2a,wx,y+1.07,z+s*1.2,.68,.83,.1);
+   mesh(box,lit,wx,y+1.07,z+s*1.26).scale.set(.55,.67,.035);
+   put(box,0x6a3528,wx,y+1.07,z+s*1.29,.044,.73,.045);
+   put(box,0x6a3528,wx,y+1.07,z+s*1.29,.63,.044,.045);
+   put(box,0x563327,x+a*1.42,y+1.04,z+s*1.18,.12,1.87,.12)
+  }
+  put(box,0x542d23,x,y+1.74,z+s*1.37,1.04,.095,.61,s*.14);
+  put(box,0xa2673d,x,y+.23,z+s*1.39,.92,.19,.63);
+  put(box,0x55302a,x,y+1.76,z+s*1.43,3.61,.12,.09);
+  for(let i=0;i<12;i++)put(box,0x863328,x-1.65+i*.3,y+2.31,z+s*.71,.039,.046,1.8,s*.61);
+  put(box,0xffbd52,x+s*1.49,y+1.1,z,.08,.6,.58)
+ }
+ put(box,0x482835,x+.95,y+3.28,z+.32,.53,.16,.55);
+ put(box,0x854b34,x+.95,y+2.57,z+.32,.4,1.39,.44);
+ put(box,0xe2ad7f,x,y+1.95,z,2.92,1.28,1.28,pi/4)
+}
+let villageHeight;
+function island(x,z,rx,rz,peak,n,homes=[]){
+ const phase=rand()*6;
+ function elevation(a,b){
+  const u=(a-x)/rx,v=(b-z)/rz;
+  const r=Math.hypot(u,v)+.088*sin(u*7+phase)*cos(v*5)+.044*sin(v*12+u*4);
+  let h=peak*(1-smooth(r,.045,1.09))+.78*sin(a*.81)*cos(b*.67)+.29*sin(a*1.74+b*.95)-1.18;
+  for(let [dx,dz,y] of homes)h=T.MathUtils.lerp(y,h,smooth(Math.hypot(a-x-dx,b-z-dz),2.1,4.25));
+  // 外环连续下沉至海床下，消除海底方形色块
+  if(homes.length>1){
+   const ramp=Math.min(3.14,.24+.673*(b-51.9));
+   h=T.MathUtils.lerp(h,Math.min(h,ramp),1-smooth(Math.abs(a-9),1.13,1.95))
+  }
+  return h-14*smooth(r,.97,1.18)
+ }
+ if(homes.length>1)villageHeight=elevation;
+ terrain(66,56,(u,v)=>{
+  let a=x+rx*(u-.5)*2.65,b=z+rz*(v-.5)*2.65;return [a,elevation(a,b),b]
+ },shoreColor);
+ grove(x,z,rx,rz,elevation,n,(a,b)=>homes.some(([dx,dz])=>Math.hypot(a-x-dx,b-z-dz)<3));
+ for(const [dx,dz,y] of homes)cottage(x+dx,y,z+dz)
+}
+island(7,61,18,10,7,165,[[-4,-3,3.73],[2,-4,3.22],[7,-2,3.63]]);
+island(-32,54,11,13,9,91);
+island(-47,20,12,15,11,142,[ [4,1,5.3] ]);
+island(40,41,12,11,7.6,135,[[0,-2,5.7]]);
+island(57,12,14,19,10,245);
+island(-19,-21,10,7,5.6,63);
+island(30,-33,15,10,10,97);
+island(-48,-39,12,8,5,55);
+island(-3,85,22,8,11,88);
+// 村前栈桥，立柱入水，坡道接入沙滩
+for(let j=0;j<18;j++){
+ let z=46+j*.33;
+ put(box,j%2?0xaf7345:0xbc8456,9,.63,z,2.26,.15,.31);
+ if(j%4===0)for(let x of [8,10])put(pole,0x5d3a30,x,-.27,z,.097,2.95,.097)
+}
+for(let j=0;j<=16;j++){
+ let z=51.91+j*.245,y=.67+j*.169;
+ put(box,j%2?0x9d6437:0xc0874c,9,y,z,1.73,.22,.275);
+ if(j%4===0){
+  for(let s of [-1,1]){
+   put(pole,0x5d3a30,9+s*.81,y-1,z,.065,3.55,.065);
+   if(j<16)put(box,0xc17939,9+s*.81,y+1.02,z+.49,.085,.086,1.21,-.6)
+  }
+ }
+}
+const oldSeed=seed;
+for(let i=0;i<600;i++){
+ let x=rand()*24-5,z=rand()*7+54.35;
+ if(Math.abs(x-9)<1.5||[[3,58],[9,57],[14,59]].some(([a,b])=>Math.abs(a-x)<1.75&&Math.abs(b-z)<1.48))continue;
+ let y=villageHeight(x,z);
+ if(y<.9)continue;
+ put(pine,pick(greens),x,y,z,.097,.57,.102,0,0,.18);
+ if(i%6===0)put(rock,pick(greens),x,y-.044,z,.37,.32,.41)
+}
+seed=oldSeed;
+// 岩拱背侧的拱肩与岩柱，留出中央通行空间
+for(let j=0;j<32;j++){
+ const x=16.25+j*.31,z=-2.33;
+ const v=Math.min(1,Math.max(-1,(x-20.9)/5.04));
+ const b=5.62*Math.sqrt(1-v*v)+.38;
+ const y=8.41-.095*(x-15)+rand()*.2;
+ put(pick(columns),pick(rocks),x-.09,(b+y)/2,z,.51,y-b,.64,0,.17,-.05);
+ put(rock,pick(greens),x,y-.04,z,.54,.19,.82)
+}
+// 灯塔背岸的碎岩、灌木和通向海面的斜坡
+for(let j=0;j<92;j++){
+ const x=5.1+rand()*13.3,z=-5.4-rand()*4.65;
+ const y=1.12+(z+10.2)*1.62+rand()*1.38;
+ crag(x,z,y,1.1+rand()*.67);
+ if(j%4===0&&z<-6.75)tree(x,y-.22,z,1.1+rand()*1.55)
+}
+for(let j=0;j<36;j++){
+ let x=16.78+rand()*1.08,z=-5.55+rand()*10.55;
+ let y=2.2+rand()*6;
+ if(Math.abs(z)<2.6)continue;
+ crag(x,z,y,1.1)
+}
+// 从海湾另一侧看也有完整的窗、屋檐和墙面
+put(box,0xffcd89,17.3,10.05,1,2.96,1.39,1.39,pi/4);
+for(const side of [-1,1]){
+ mesh(box,lit,17.3+side*.77,9.36,-.188).scale.set(.55,.61,.065);
+ put(box,0x483028,17.3+side*.77,9.36,-.227,.052,.68,.04);
+ mesh(box,lit,17.3+side*1.51,9.45,1).scale.set(.065,.52,.45)
+}
+for(let j=0;j<5;j++){
+ let r=1.18-.095*j;
+ put(box,0x543025,X,9.62+1.25*j,-r,.29,.46,.1);
+ mesh(box,lit,X,9.62+1.25*j,-r-.06).scale.set(.14,.33,.04)
+}
+
+// 在后山脚增添小型潮池与礁石
+for(let j=0;j<75;j++){
+ const a=rand()*pi*2;
+ let x=7+cos(a)*(14+rand()*4),z=-14+sin(a)*(6+rand()*2);
+ let r=.23+rand()**2*1.2;
+ put(stone,pick(rocks),x,-.15,z,r,r*.9,r*1.3,0,rand())
 }
 for(const [g,items] of groups){
  const m=new T.InstancedMesh(g,solid,items.length);

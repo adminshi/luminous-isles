@@ -53,7 +53,7 @@ const sky=mesh(new T.SphereGeometry(340,48,24),shader(`
  gl_FragColor=vec4(c,1.);
 `),0,0,0);
 sky.material.depthWrite=false;sky.renderOrder=-5;
-const seaGeo=new T.PlaneGeometry(440,440,125,125);seaGeo.rotateX(-pi/2);
+const seaGeo=new T.PlaneGeometry(760,760,150,150);seaGeo.rotateX(-pi/2);
 const sea=mesh(seaGeo,new T.MeshBasicMaterial({color:0x008a99}),0,0,0);
 
 // 同一张参数网格先沿河床前进，再沿具有水平初速的抛物线下落
